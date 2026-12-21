@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日本物品代買清單</title>
+<style>
+  body{font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;margin:0;background:#faf7f2;color:#222}
+  header{background:#c0392b;color:#fff;padding:20px 16px}
+  header h1{margin:0;font-size:22px}
+  header p{margin:6px 0 0;font-size:13px;opacity:.9}
+  .bar{position:sticky;top:0;background:#fff;padding:10px 16px;box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;gap:8px;flex-wrap:wrap}
+  input{flex:1;min-width:160px;padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:15px}
+  .chip{padding:8px 14px;border:1px solid #ddd;border-radius:999px;background:#fff;cursor:pointer;font-size:14px}
+  .chip.on{background:#c0392b;color:#fff;border-color:#c0392b}
+  main{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;max-width:1100px;margin:auto}
+  .card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+  .card img{width:100%;height:180px;object-fit:cover;background:#eee}
+  .body{padding:12px 14px}
+  .name{font-weight:700;font-size:16px}
+  .price{color:#c0392b;font-weight:700;margin-top:4px}
+  .meta{font-size:13px;color:#666;margin-top:4px;line-height:1.5}
+  .tag{display:inline-block;background:#f3e9e7;color:#a93226;border-radius:6px;padding:1px 7px;font-size:12px;margin-right:4px}
+  .empty{grid-column:1/-1;text-align:center;color:#888;padding:60px 0}
+</style>
+</head>
+<body>
+<header><h1>🇯🇵 日本物品代買清單</h1><p id="upd"></p></header>
+<div class="bar"><input id="q" placeholder="搜尋商品、店家…"><span id="cats"></span></div>
+<main id="list"></main>
+<script>
+let items=[],cat='全部';
+fetch('data.json').then(r=>r.json()).then(d=>{
+  items=d.items||[];
+  document.getElementById('upd').textContent='最後更新：'+(d.updated||'')+'｜共 '+items.length+' 件';
+  const cats=['全部',...new Set(items.map(i=>i.category).filter(Boolean))];
+  document.getElementById('cats').innerHTML=cats.map(c=>`<button class="chip${c===cat?' on':''}" onclick="setCat('${c}')">${c}</button>`).join(' ');
+  render();
+});
+function setCat(c){cat=c;document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.textContent===c));render();}
+document.getElementById('q').addEventListener('input',render);
+function render(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const rows=items.filter(i=>(cat==='全部'||i.category===cat)&&(!q||JSON.stringify(i).toLowerCase().includes(q)));
+  document.getElementById('list').innerHTML=rows.length?rows.map(i=>`
+    <div class="card">${i.image?`<img src="${i.image}" alt="">`:''}
+    <div class="body"><div class="name">${i.name||''}</div>
+    ${i.price_jpy?`<div class="price">¥${Number(i.price_jpy).toLocaleString()}${i.price_twd?`（約 NT$${Number(i.price_twd).toLocaleString()}）`:''}</div>`:''}
+    <div class="meta">${i.category?`<span class="tag">${i.category}</span>`:''}${i.store?`🏬 ${i.store}<br>`:''}${i.note||''}</div>
+    </div></div>`).join(''):'<div class="empty">目前還沒有商品，敬請期待</div>';
+}
+</script>
+</body>
+</html>
